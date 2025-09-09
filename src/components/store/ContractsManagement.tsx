@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from '../../utils/firebaseClient';
 import { collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc, writeBatch, setDoc } from 'firebase/firestore';
 import { ChevronDown, ChevronUp, CheckCircle, Clock, FileText, Loader, Mail, MapPin, Phone, Settings, Trash2, User, DollarSign, Link as LinkIcon, Calendar, Pencil } from 'lucide-react';
+import { fetchPackages, DBPackage } from '../../utils/packagesService';
 
 interface PipelineStatus {
   backup?: boolean;
@@ -46,6 +47,7 @@ const ContractsManagement = () => {
   const [importUrl, setImportUrl] = useState('');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
+  const [allPackages, setAllPackages] = useState<DBPackage[]>([]);
 
   const fetchContracts = async () => {
     setLoading(true);
@@ -75,6 +77,7 @@ const ContractsManagement = () => {
   };
 
   useEffect(() => { fetchContracts(); }, []);
+  useEffect(() => { (async () => { try { setAllPackages(await fetchPackages()); } catch (_) { setAllPackages([]); } })(); }, []);
 
   const filtered = useMemo(() => {
     let list = (() => {
@@ -558,6 +561,31 @@ const ContractsManagement = () => {
                         </div>
                       </div>
                     </div>
+
+                    {(() => {
+                      const simplify = (s: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                      const names = (c.services || []).map((s: any) => simplify(s.name || s.id));
+                      const matched = allPackages.filter(p => names.some(n => n && (simplify(p.title).includes(n) || n.includes(simplify(p.title)))));
+                      if (!matched.length) return null;
+                      return (
+                        <div className="mt-4">
+                          <div className="text-xs font-medium mb-2">Paquetes contratados</div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {matched.map(p => (
+                              <div key={p.id} className="border rounded p-3 bg-white">
+                                <div className="font-medium">{p.title}</div>
+                                <div className="text-xs text-gray-600">Tipo: {p.type} • Duración: {p.duration} • Precio: R$ {Number(p.price).toFixed(2)}</div>
+                                {Array.isArray(p.features) && p.features.length > 0 && (
+                                  <ul className="list-disc list-inside text-sm mt-2 text-gray-700">
+                                    {p.features.map((f, i) => (<li key={i}>{f}</li>))}
+                                  </ul>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {c.message && (
                       <div className="mt-3 text-sm text-gray-700">
