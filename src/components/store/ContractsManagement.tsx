@@ -3,6 +3,14 @@ import { db } from '../../utils/firebaseClient';
 import { collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc, writeBatch, setDoc } from 'firebase/firestore';
 import { ChevronDown, ChevronUp, CheckCircle, Clock, FileText, Loader, Mail, MapPin, Phone, Settings, Trash2, User, DollarSign, Link as LinkIcon, Calendar, Pencil } from 'lucide-react';
 
+interface PipelineStatus {
+  backup?: boolean;
+  editingPhotos?: boolean;
+  photosDelivered?: boolean;
+  editingVideo?: boolean;
+  videoDelivered?: boolean;
+}
+
 interface ContractItem {
   id: string;
   clientName: string;
@@ -21,6 +29,7 @@ interface ContractItem {
   message?: string;
   createdAt?: string;
   pdfUrl?: string;
+  pipeline?: PipelineStatus;
 }
 
 const ContractsManagement = () => {
