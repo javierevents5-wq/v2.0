@@ -13,7 +13,6 @@ const MaternityPage = lazy(() => import('./pages/MaternityPage'));
 const EventsPage = lazy(() => import('./pages/EventsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const StorePage = lazy(() => import('./pages/StorePage'));
-const AdminPage = lazy(() => import('./pages/AdminPage'));
 const BookingPage = lazy(() => import('./pages/BookingPage'));
 const ClientDashboardPage = lazy(() => import('./pages/ClientDashboardPage'));
 const PackagesAdminPage = lazy(() => import('./pages/PackagesAdminPage'));
