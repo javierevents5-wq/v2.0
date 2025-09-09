@@ -37,8 +37,13 @@ const ContractsManagement = () => {
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'completed' | 'pending'>('all');
   const [editing, setEditing] = useState<ContractItem | null>(null);
   const [editForm, setEditForm] = useState<any>({});
+  const [pipelineOpen, setPipelineOpen] = useState<Record<string, boolean>>({});
+  const [importOpen, setImportOpen] = useState(false);
+  const [importUrl, setImportUrl] = useState('');
+  const [importing, setImporting] = useState(false);
 
   const fetchContracts = async () => {
     setLoading(true);
