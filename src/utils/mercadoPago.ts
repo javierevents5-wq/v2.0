@@ -33,7 +33,7 @@ export class MercadoPagoService {
       : 'http://localhost:5173';
   }
 
-  async createPreference(bookingData: any): Promise<{ id: string; init_point: string }> {
+  async createPreference(bookingData: any, tokenOverride?: string): Promise<{ id: string; init_point: string }> {
     try {
       // Calculate total amount
       const servicesTotal = (bookingData.cartItems || []).reduce((sum: number, item: any) => {
