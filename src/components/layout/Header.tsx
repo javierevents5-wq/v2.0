@@ -118,7 +118,7 @@ const Header = () => {
       const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
       const rect = el.getBoundingClientRect();
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const target = rect.top + scrollTop - headerHeight + 80; // scroll further down for clarity
+      const target = rect.top + scrollTop - headerHeight + 48; // slightly lower extra offset to raise section
       window.scrollTo({ top: target, behavior: 'smooth' });
     };
 
