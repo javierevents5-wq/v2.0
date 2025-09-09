@@ -234,6 +234,17 @@ const AdminPage = () => {
                 </label>
               ))}
             </div>
+            <div className="mt-6 border-t pt-4">
+              <h3 className="font-semibold mb-2">Pagos</h3>
+              <label className="flex items-center gap-3 border rounded-lg p-3 inline-flex">
+                <input
+                  type="checkbox"
+                  checked={Boolean(flags.payments?.mercadoPago)}
+                  onChange={(e) => setPageEnabled as any}
+                />
+                <span>Mercado Pago habilitado</span>
+              </label>
+            </div>
             <p className="text-xs text-gray-500 mt-4">Los cambios se guardan automáticamente. Se sincronizan en Firestore (config/featureFlags) con respaldo local.</p>
           </div>
         )}
