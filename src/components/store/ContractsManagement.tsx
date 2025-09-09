@@ -198,18 +198,25 @@ const ContractsManagement = () => {
   };
 
   const csvToRows = (text: string) => {
+    // Normalize newlines
+    const str = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const firstLine = str.split('\n')[0] || '';
+    // Detect delimiter: comma or semicolon
+    const commaCount = (firstLine.match(/,/g) || []).length;
+    const semiCount = (firstLine.match(/;/g) || []).length;
+    const delim = semiCount > commaCount ? ';' : ',';
+
     const rows: string[][] = [];
     let i = 0, cur = '', row: string[] = [], inQuotes = false;
-    while (i < text.length) {
-      const ch = text[i];
+    while (i < str.length) {
+      const ch = str[i];
       if (ch === '"') {
-        if (inQuotes && text[i+1] === '"') { cur += '"'; i += 2; continue; }
+        if (inQuotes && str[i+1] === '"') { cur += '"'; i += 2; continue; }
         inQuotes = !inQuotes; i++; continue;
       }
-      if (!inQuotes && (ch === ',' || ch === '\n' || ch === '\r')) {
+      if (!inQuotes && (ch === delim || ch === '\n')) {
         row.push(cur); cur = '';
         if (ch === '\n') { rows.push(row); row = []; }
-        if (ch === '\r' && text[i+1] === '\n') { i++; }
         i++; continue;
       }
       cur += ch; i++;
@@ -370,7 +377,7 @@ const ContractsManagement = () => {
             <option value="completed">Completados</option>
           </select>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por cliente/email" className="px-3 py-2 border rounded-none" />
-          <button onClick={() => setImportOpen(true)} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Importar Google Sheets</button>
+          <button onClick={() => setImportOpen(true)} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Importar CSV</button>
         </div>
       </div>
 
