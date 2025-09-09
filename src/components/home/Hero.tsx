@@ -26,7 +26,7 @@ const Hero = () => {
   };
 
   return (
-    <section className="relative h-[85vh]">
+    <section className="relative min-h-screen">
       <div className="absolute inset-0 overflow-hidden">
         {heroImages.map((image, index) => (
           <div 
