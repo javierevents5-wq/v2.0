@@ -245,10 +245,12 @@ const ContractsManagement = () => {
   const importFromSheet = async () => {
     if (!importUrl.trim()) return;
     const parsed = parseGoogleSheetUrl(importUrl.trim());
-    const url = parsed?.csv || importUrl.trim();
+    const urlRaw = parsed?.csv || importUrl.trim();
+    const proxyUrl = `/.netlify/functions/sheets-proxy?url=${encodeURIComponent(urlRaw)}`;
     setImporting(true);
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(proxyUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Proxy error ${res.status}`);
       const text = await res.text();
       const rows = csvToRows(text);
       if (rows.length < 2) { alert('Planilha vazia'); return; }
