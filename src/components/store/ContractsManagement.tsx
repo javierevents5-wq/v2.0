@@ -219,7 +219,11 @@ const ContractsManagement = () => {
 
   const mapRowToContract = (headers: string[], cols: string[]): Partial<ContractItem> | null => {
     if (!cols) return null;
-    const idx = (name: string) => headers.findIndex(h => h.toLowerCase().includes(name));
+    const simplify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const idx = (name: string) => {
+      const n = simplify(name);
+      return headers.findIndex(h => simplify(h).includes(n));
+    };
     const get = (key: string) => { const i = idx(key); return i >= 0 ? cols[i] : ''; };
 
     const timestamp = get('marca temporal') || get('timestamp');
