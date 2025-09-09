@@ -31,7 +31,7 @@ import {
 
 const AdminPage = () => {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'calendar' | 'visibility'>('dashboard');
-  const { flags, setPageEnabled } = useFeatureFlags();
+  const { flags, setPageEnabled, setPaymentEnabled } = useFeatureFlags();
   const [dateRange, setDateRange] = useState('month');
   const [financialData, setFinancialData] = useState({
     totalIncome: 0,
@@ -240,7 +240,7 @@ const AdminPage = () => {
                 <input
                   type="checkbox"
                   checked={Boolean(flags.payments?.mercadoPago)}
-                  onChange={(e) => setPageEnabled as any}
+                  onChange={(e) => setPaymentEnabled('mercadoPago', e.target.checked)}
                 />
                 <span>Mercado Pago habilitado</span>
               </label>
