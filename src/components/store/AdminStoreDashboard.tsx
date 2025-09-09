@@ -214,19 +214,32 @@ const AdminStoreDashboard: React.FC<AdminProps> = ({ onNavigate }) => {
           </div>
 
           <div className="mt-6 border-t pt-4">
-            <h4 className="font-medium mb-3">Visibilidad de Páginas</h4>
-            <p className="text-sm text-gray-600 mb-3">Habilita o deshabilita páginas para ocultarlas del sitio.</p>
-            <div className="grid grid-cols-1 gap-2">
-              {Object.entries(flags.pages).map(([key, value]) => (
-                <label key={key} className="flex items-center gap-3 border rounded-lg p-2">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(value)}
-                    onChange={(e) => setPageEnabled(key as any, e.target.checked)}
-                  />
-                  <span className="capitalize text-sm">{key.replace(/([A-Z])/g, ' $1').replace(/\s+/g, ' ').trim()}</span>
-                </label>
-              ))}
+            <h4 className="font-medium mb-3">Pagos</h4>
+            <div className="space-y-3">
+              <label className="flex items-center gap-3 border rounded-lg p-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(flags.payments?.mercadoPago)}
+                  onChange={(e) => setPaymentEnabled('mercadoPago', e.target.checked)}
+                />
+                <span className="text-sm">Mercado Pago habilitado</span>
+              </label>
+              <div className="text-xs text-gray-600">Credenciales (opcional). Para producción, configura variables en Netlify. Estos valores sirven como fallback.</div>
+              <input
+                type="password"
+                placeholder="MP Access Token"
+                className="w-full px-3 py-2 border rounded-none"
+                value={flags.payments?.accessToken || ''}
+                onChange={(e) => setPaymentValue('accessToken' as any, e.target.value)}
+              />
+              <input
+                type="text"
+                placeholder="MP Public Key (opcional)"
+                className="w-full px-3 py-2 border rounded-none"
+                value={flags.payments?.publicKey || ''}
+                onChange={(e) => setPaymentValue('publicKey' as any, e.target.value)}
+              />
+              <p className="text-[11px] text-gray-500">Recomendado: en Netlify Dashboard añade MP_ACCESS_TOKEN y VITE_MP_PUBLIC_KEY. Aquí solo se guardan como respaldo.</p>
             </div>
           </div>
         </div>
