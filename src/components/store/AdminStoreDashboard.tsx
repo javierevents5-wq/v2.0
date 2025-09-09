@@ -35,7 +35,7 @@ const AdminStoreDashboard: React.FC<AdminProps> = ({ onNavigate }) => {
   const [contracts, setContracts] = useState<any[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<'all' | string>('all');
   const [selectedProductIdB, setSelectedProductIdB] = useState<'none' | string>('none');
-  const { flags, setPageEnabled } = useFeatureFlags();
+  const { flags, setPageEnabled, setPaymentEnabled, setPaymentValue } = useFeatureFlags();
 
   useEffect(() => {
     (async () => {
