@@ -155,6 +155,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
                   {bookingData.paymentMethod === 'credit' && 'Cartão de Crédito - Parcelamento disponível'}
                   {bookingData.paymentMethod === 'cash' && 'Dinheiro - 5% de desconto aplicado'}
                 </p>
+                {((bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') && flags?.payments?.mercadoPago === false) && (
+                  <p className="text-xs text-blue-700 mt-2">Pagamentos online desativados no admin. Prosseguiremos direto para a reserva.</p>
+                )}
               </div>
 
               <button
