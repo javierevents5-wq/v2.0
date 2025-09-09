@@ -244,13 +244,12 @@ const ContractsManagement = () => {
     // Multiple "Pacote contratado" columns and extras
     const services: any[] = [];
     headers.forEach((h, i) => {
-      const hl = h.toLowerCase();
+      const hl = simplify(h);
       const val = (cols[i] || '').toString().trim();
       if (!val) return;
-      if (hl.includes('pacote contratado') || hl.includes('serviços extras') || hl.includes('fotos impressas')) {
-        const label = h.replace(/^.*\[/, '[').replace(/\]$/,'');
-        let id = val.toLowerCase();
-        if (hl.includes('foto + video')) id = 'foto+video';
+      if (hl.includes('pacote contratado') || hl.includes('servicos extras') || hl.includes('fotos impressas')) {
+        let id = simplify(val);
+        if (hl.includes('foto + video') || hl.includes('foto + video') || hl.includes('foto+video')) id = 'foto+video';
         if (hl.includes('video')) id = 'video';
         if (hl.includes('foto') && !hl.includes('video')) id = 'foto';
         services.push({ id, name: val || h, quantity: 1, price: 0 });
