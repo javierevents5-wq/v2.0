@@ -368,14 +368,15 @@ const ContractsManagement = () => {
                       <LinkIcon size={14} />
                     </a>
                   )}
-                  <div className="w-24 h-2 bg-gray-200 rounded overflow-hidden" title={`Progreso: ${(() => 0)()}%`}>
-                    <div className="h-full bg-secondary" style={{ width: `${(0)}%` }} />
+                  <div className="w-24 h-2 bg-gray-200 rounded overflow-hidden" title={`Progreso: ${progressFor(c)}%`}>
+                    <div className="h-full bg-secondary" style={{ width: `${progressFor(c)}%` }} />
                   </div>
                   <div className="relative inline-block text-left">
                     <button onClick={() => setPipelineOpen(p => ({ ...p, [c.id]: !p[c.id] }))} className="px-2 py-1 text-xs border-2 border-black hover:bg-black hover:text-white">Etapas</button>
                     {pipelineOpen[c.id] && (
                       <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 shadow-lg z-40 p-2 text-left">
                         {(() => {
+                          const steps = relevantSteps(c);
                           const entries: { key: any; label: string }[] = [
                             { key: 'backup', label: 'Backup' },
                             { key: 'editingPhotos', label: 'Editando fotos' },
@@ -383,7 +384,7 @@ const ContractsManagement = () => {
                             { key: 'editingVideo', label: 'Editando video' },
                             { key: 'videoDelivered', label: 'Video entregado' },
                           ];
-                          return entries.map(e => (
+                          return entries.filter(e => steps.includes(e.key)).map(e => (
                             <label key={e.key} className="flex items-center gap-2 py-1 text-sm">
                               <input type="checkbox" checked={Boolean((c as any).pipeline?.[e.key])} onChange={() => togglePipelineStep(c as any, e.key)} />
                               <span>{e.label}</span>
