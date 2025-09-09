@@ -104,7 +104,7 @@ export class MercadoPagoService {
         notification_url: `${this.baseUrl}/api/mercadopago/webhook`
       };
 
-      const payload = JSON.stringify({ preference, bookingData });
+      const payload = JSON.stringify({ preference, bookingData, accessToken: tokenOverride });
       const tryFetch = async (url: string) => {
         const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
         const text = await res.text();
