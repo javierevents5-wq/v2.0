@@ -54,7 +54,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
 
       const mpEnabled = flags?.payments?.mercadoPago !== false;
       if ((bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') && mpEnabled) {
-        const { init_point } = await mercadoPago.createPreference(bookingData);
+        const tokenOverride = flags?.payments?.accessToken;
+        const { init_point } = await mercadoPago.createPreference(bookingData, tokenOverride);
         const paymentWindow = window.open(init_point, '_blank', 'width=800,height=600');
         const checkClosed = setInterval(() => {
           if (paymentWindow?.closed) {
