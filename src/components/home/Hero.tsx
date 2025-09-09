@@ -45,7 +45,7 @@ const Hero = () => {
         ))}
       </div>
       
-      <div className="relative z-20 h-full flex items-start md:items-center pt-24 md:pt-0">
+      <div className="relative z-20 h-full flex items-center pt-24 md:pt-0">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto text-center text-white hero-reveal">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-playfair font-semibold mb-4">
