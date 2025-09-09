@@ -368,6 +368,31 @@ const ContractsManagement = () => {
                       <LinkIcon size={14} />
                     </a>
                   )}
+                  <div className="w-24 h-2 bg-gray-200 rounded overflow-hidden" title={`Progreso: ${(() => 0)()}%`}>
+                    <div className="h-full bg-secondary" style={{ width: `${(0)}%` }} />
+                  </div>
+                  <div className="relative inline-block text-left">
+                    <button onClick={() => setPipelineOpen(p => ({ ...p, [c.id]: !p[c.id] }))} className="px-2 py-1 text-xs border-2 border-black hover:bg-black hover:text-white">Etapas</button>
+                    {pipelineOpen[c.id] && (
+                      <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 shadow-lg z-40 p-2 text-left">
+                        {(() => {
+                          const entries: { key: any; label: string }[] = [
+                            { key: 'backup', label: 'Backup' },
+                            { key: 'editingPhotos', label: 'Editando fotos' },
+                            { key: 'photosDelivered', label: 'Fotos entregadas' },
+                            { key: 'editingVideo', label: 'Editando video' },
+                            { key: 'videoDelivered', label: 'Video entregado' },
+                          ];
+                          return entries.map(e => (
+                            <label key={e.key} className="flex items-center gap-2 py-1 text-sm">
+                              <input type="checkbox" checked={Boolean((c as any).pipeline?.[e.key])} onChange={() => togglePipelineStep(c as any, e.key)} />
+                              <span>{e.label}</span>
+                            </label>
+                          ));
+                        })()}
+                      </div>
+                    )}
+                  </div>
                   <button onClick={() => toggleFlag(c.id, 'eventCompleted')} className={`px-2 py-1 text-xs border-2 rounded-none ${c.eventCompleted ? 'bg-green-600 text-white border-green-600 hover:bg-green-700' : 'border-black text-black hover:bg-black hover:text-white'}`}>Completado</button>
                   <button onClick={() => remove(c.id)} title="Eliminar" className="border-2 border-black text-black px-2 py-1 rounded-none hover:bg-black hover:text-white inline-flex items-center"><Trash2 size={14}/></button>
                 </div>
