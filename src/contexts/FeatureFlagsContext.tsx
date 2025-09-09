@@ -6,7 +6,7 @@ export type PageKey = 'home' | 'portfolio' | 'portrait' | 'maternity' | 'events'
 
 export interface FeatureFlags {
   pages: Record<PageKey, boolean>;
-  payments?: { mercadoPago: boolean };
+  payments?: { mercadoPago: boolean; accessToken?: string; publicKey?: string };
 }
 
 const DEFAULT_FLAGS: FeatureFlags = {
@@ -32,6 +32,7 @@ interface FeatureFlagsContextType {
   loading: boolean;
   setPageEnabled: (key: PageKey, value: boolean) => Promise<void>;
   setPaymentEnabled: (key: keyof NonNullable<FeatureFlags['payments']>, value: boolean) => Promise<void>;
+  setPaymentValue: (key: keyof NonNullable<FeatureFlags['payments']>, value: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -132,7 +133,17 @@ export const FeatureFlagsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     try { await writeToFirestore(next); } catch (_) {}
   };
 
-  const value = useMemo(() => ({ flags, loading, setPageEnabled, setPaymentEnabled, refresh: load }), [flags, loading]);
+  const setPaymentValue = async (key: keyof NonNullable<FeatureFlags['payments']>, value: string) => {
+    const next: FeatureFlags = {
+      pages: { ...flags.pages },
+      payments: { ...DEFAULT_FLAGS.payments, ...(flags.payments || {}), [key]: value },
+    };
+    setFlags(next);
+    writeToLocalStorage(next);
+    try { await writeToFirestore(next); } catch (_) {}
+  };
+
+  const value = useMemo(() => ({ flags, loading, setPageEnabled, setPaymentEnabled, setPaymentValue, refresh: load }), [flags, loading]);
 
   return (
     <FeatureFlagsContext.Provider value={value}>
