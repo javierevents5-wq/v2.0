@@ -118,7 +118,7 @@ const Header = () => {
       const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
       const rect = el.getBoundingClientRect();
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const target = rect.top + scrollTop - headerHeight - 16; // small spacing
+      const target = rect.top + scrollTop - headerHeight - 32; // extra spacing for clarity
       window.scrollTo({ top: target, behavior: 'smooth' });
     };
 
