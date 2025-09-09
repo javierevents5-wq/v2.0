@@ -75,7 +75,7 @@ const ContractsManagement = () => {
   useEffect(() => { fetchContracts(); }, []);
 
   const filtered = useMemo(() => {
-    const list = (() => {
+    let list = (() => {
       if (!search.trim()) return contracts;
       const s = search.toLowerCase();
       return contracts.filter(c =>
@@ -84,6 +84,9 @@ const ContractsManagement = () => {
         (c.eventType || '').toLowerCase().includes(s)
       );
     })();
+
+    if (filter === 'completed') list = list.filter(c => !!c.eventCompleted);
+    if (filter === 'pending') list = list.filter(c => !c.eventCompleted);
 
     const now = new Date().getTime();
     const mapped = list.map(c => {
@@ -101,7 +104,7 @@ const ContractsManagement = () => {
     });
 
     return mapped.map(m => m.c);
-  }, [contracts, search]);
+  }, [contracts, search, filter]);
 
   const toggleFlag = async (id: string, field: keyof ContractItem) => {
     const current = contracts.find(c => c.id === id);
