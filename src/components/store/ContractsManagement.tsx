@@ -44,6 +44,7 @@ const ContractsManagement = () => {
   const [pipelineOpen, setPipelineOpen] = useState<Record<string, boolean>>({});
   const [importOpen, setImportOpen] = useState(false);
   const [importUrl, setImportUrl] = useState('');
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
 
   const fetchContracts = async () => {
@@ -293,6 +294,28 @@ const ContractsManagement = () => {
     return result;
   };
 
+  const importCsvText = async (text: string) => {
+    const rows = csvToRows(text);
+    if (rows.length < 2) { alert('Arquivo vazio'); return; }
+    const headers = rows[0].map(h => h.trim());
+
+    const batch = writeBatch(db);
+    let imported = 0;
+    for (let r = 1; r < rows.length; r++) {
+      const cols = rows[r];
+      const mapped = mapRowToContract(headers, cols);
+      if (!mapped || !mapped.clientEmail) continue;
+      const key = `${mapped.clientEmail}__${mapped.eventDate || ''}`.replace(/[^a-z0-9_@.-]/gi, '_');
+      const ref = doc(collection(db, 'contracts'), key);
+      batch.set(ref, { ...mapped }, { merge: true });
+      imported++;
+    }
+    await batch.commit();
+    alert(`Importados: ${imported}`);
+    setImportOpen(false); setImportUrl(''); setImportFile(null);
+    await fetchContracts();
+  };
+
   const importFromSheet = async () => {
     if (!importUrl.trim()) return;
     const parsed = parseGoogleSheetUrl(importUrl.trim());
@@ -303,28 +326,24 @@ const ContractsManagement = () => {
       const res = await fetch(proxyUrl, { cache: 'no-store' });
       if (!res.ok) throw new Error(`Proxy error ${res.status}`);
       const text = await res.text();
-      const rows = csvToRows(text);
-      if (rows.length < 2) { alert('Planilha vazia'); return; }
-      const headers = rows[0].map(h => h.trim());
-
-      const batch = writeBatch(db);
-      let imported = 0;
-      for (let r = 1; r < rows.length; r++) {
-        const cols = rows[r];
-        const mapped = mapRowToContract(headers, cols);
-        if (!mapped || !mapped.clientEmail) continue;
-        const key = `${mapped.clientEmail}__${mapped.eventDate || ''}`.replace(/[^a-z0-9_@.-]/gi, '_');
-        const ref = doc(collection(db, 'contracts'), key);
-        batch.set(ref, { ...mapped }, { merge: true });
-        imported++;
-      }
-      await batch.commit();
-      alert(`Importados: ${imported}`);
-      setImportOpen(false); setImportUrl('');
-      await fetchContracts();
+      await importCsvText(text);
     } catch (e) {
       console.error('Falha ao importar', e);
       alert('Falha ao importar. Verifique o link CSV público da planilha.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const importFromFile = async () => {
+    if (!importFile) return;
+    setImporting(true);
+    try {
+      const text = await importFile.text();
+      await importCsvText(text);
+    } catch (e) {
+      console.error('Falha ao importar arquivo', e);
+      alert('Falha ao importar arquivo CSV.');
     } finally {
       setImporting(false);
     }
@@ -357,13 +376,13 @@ const ContractsManagement = () => {
 
       {importOpen && (
         <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <div className="text-sm mb-2">Pega el enlace de tu Google Sheets (publicado) o el enlace CSV directo.</div>
-          <input value={importUrl} onChange={e => setImportUrl(e.target.value)} placeholder="URL de Google Sheets o CSV público" className="w-full px-3 py-2 border rounded-none" />
+          <div className="text-sm mb-2">Sube un archivo CSV exportado de Google Sheets.</div>
+          <input type="file" accept=".csv,text/csv" onChange={e => setImportFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} className="w-full" />
           <div className="mt-3 flex gap-2">
-            <button disabled={importing} onClick={importFromSheet} className="border-2 border-black bg-black text-white px-3 py-2 rounded-none hover:opacity-90 disabled:opacity-50">{importing ? 'Importando…' : 'Importar'}</button>
-            <button disabled={importing} onClick={() => { setImportOpen(false); setImportUrl(''); }} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Cancelar</button>
+            <button disabled={importing || !importFile} onClick={importFromFile} className="border-2 border-black bg-black text-white px-3 py-2 rounded-none hover:opacity-90 disabled:opacity-50">{importing ? 'Importando…' : 'Importar CSV'}</button>
+            <button disabled={importing} onClick={() => { setImportOpen(false); setImportUrl(''); setImportFile(null); }} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Cancelar</button>
           </div>
-          <div className="text-xs text-gray-600 mt-2">Sugerencia: en Google Sheets usa Archivo → Compartir → Publicar en la web, o pega el enlace normal de hoja y lo convertiré a CSV automáticamente.</div>
+          <div className="text-xs text-gray-600 mt-2">En Google Sheets: Archivo → Descargar → Valores separados por comas (.csv).</div>
         </div>
       )}
 
