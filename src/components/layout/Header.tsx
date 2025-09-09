@@ -120,13 +120,17 @@ const Header = () => {
   const { flags } = useFeatureFlags();
   const navLinks = useMemo(() => {
     const scrollToServices = () => {
+      if (location.pathname !== '/') {
+        navigate('/', { state: { scrollTo: 'nossos-servicos' } });
+        return;
+      }
       const el = document.getElementById('nossos-servicos');
       if (!el) return;
       const header = document.querySelector('header');
       const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
       const rect = el.getBoundingClientRect();
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const target = rect.top + scrollTop - headerHeight + 48; // slightly lower extra offset to raise section
+      const target = rect.top + scrollTop - headerHeight + 48;
       window.scrollTo({ top: target, behavior: 'smooth' });
     };
 
