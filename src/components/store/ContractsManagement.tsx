@@ -30,6 +30,7 @@ interface ContractItem {
   createdAt?: string;
   pdfUrl?: string;
   pipeline?: PipelineStatus;
+  formSnapshot?: any;
 }
 
 const ContractsManagement = () => {
@@ -216,29 +217,76 @@ const ContractsManagement = () => {
     return rows.filter(r => r.length && r.some(c => c.trim().length));
   };
 
-  const mapRowToContract = (headers: string[], row: string): Partial<ContractItem> | null => {
-    const cols = csvToRows(row + '\n')[0];
+  const mapRowToContract = (headers: string[], cols: string[]): Partial<ContractItem> | null => {
     if (!cols) return null;
     const idx = (name: string) => headers.findIndex(h => h.toLowerCase().includes(name));
     const get = (key: string) => { const i = idx(key); return i >= 0 ? cols[i] : ''; };
-    const name = get('nome') || get('name') || get('cliente') || get('client');
-    const email = get('email');
-    const date = get('data') || get('fecha') || get('date');
-    const total = get('total');
-    const travel = get('desloc') || get('viagem') || get('travel');
-    const evtType = get('tipo') || get('paquete') || get('package') || get('evento') || get('event');
-    const message = get('mensagem') || get('mensaje') || get('message') || '';
+
+    const timestamp = get('marca temporal') || get('timestamp');
+    const name = get('nome completo do signatário') || get('nome completo') || get('name') || get('cliente') || get('client');
+    const email = get('dirección de correo') || get('email') || get('correio');
+    const cpf = get('cpf');
+    const rg = get('rg');
+    const phone = get('número de telefone') || get('telefone') || get('phone');
+    const start = get('data e hora de início') || get('data e hora') || get('inicio');
+    const location = get('link da localização') || get('localização do evento') || get('google maps');
+    const travel = get('valor do deslocamento');
+    const evtType = get('tipo do evento') || get('tipo') || get('evento');
+    const instagram = get('perfil do instagram');
+    const payment = get('forma de pagamento');
+    const address = get('endereço completo');
+    const teaser = get('teaser') || get('incluir um teaser');
+
+    // Multiple "Pacote contratado" columns and extras
+    const services: any[] = [];
+    headers.forEach((h, i) => {
+      const hl = h.toLowerCase();
+      const val = (cols[i] || '').toString().trim();
+      if (!val) return;
+      if (hl.includes('pacote contratado') || hl.includes('serviços extras') || hl.includes('fotos impressas')) {
+        const label = h.replace(/^.*\[/, '[').replace(/\]$/,'');
+        let id = val.toLowerCase();
+        if (hl.includes('foto + video')) id = 'foto+video';
+        if (hl.includes('video')) id = 'video';
+        if (hl.includes('foto') && !hl.includes('video')) id = 'foto';
+        services.push({ id, name: val || h, quantity: 1, price: 0 });
+      }
+    });
+
+    const money = (v: string) => Number(String(v || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0;
+
+    // Date/time split
+    let eventDate = get('data') || get('fecha') || get('date');
+    let eventTime = '';
+    if (!eventDate && start) eventDate = start;
+    if (eventDate && eventDate.includes(' ')) {
+      const parts = eventDate.split(' ');
+      eventDate = parts[0];
+      eventTime = parts.slice(1).join(' ');
+    }
+    if (!eventTime) {
+      const tCandidate = get('hora');
+      if (tCandidate) eventTime = tCandidate;
+    }
+
     const result: Partial<ContractItem> = {
       clientName: String(name || '').trim(),
       clientEmail: String(email || '').trim().toLowerCase(),
-      eventDate: String(date || '').trim(),
-      totalAmount: Number(String(total || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0,
-      travelFee: Number(String(travel || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0,
+      eventDate: String(eventDate || '').trim(),
       eventType: String(evtType || '').trim(),
-      message,
-      createdAt: new Date().toISOString(),
+      totalAmount: money(get('total')),
+      travelFee: money(travel),
+      paymentMethod: String(payment || '').trim(),
+      message: [instagram && `IG: ${instagram}`, location && `Maps: ${location}`].filter(Boolean).join(' \n '),
+      createdAt: timestamp ? new Date(timestamp).toISOString() : new Date().toISOString(),
       eventCompleted: false,
-    };
+      services,
+      formSnapshot: {
+        cpf, rg, phone, address, instagram, location, teaser,
+        raw: Object.fromEntries(headers.map((h, i) => [h, cols[i]])),
+        eventTime,
+      },
+    } as any;
     return result;
   };
 
@@ -260,8 +308,7 @@ const ContractsManagement = () => {
       let imported = 0;
       for (let r = 1; r < rows.length; r++) {
         const cols = rows[r];
-        const rowLine = cols.join(',');
-        const mapped = mapRowToContract(headers, rowLine);
+        const mapped = mapRowToContract(headers, cols);
         if (!mapped || !mapped.clientEmail) continue;
         const key = `${mapped.clientEmail}__${mapped.eventDate || ''}`.replace(/[^a-z0-9_@.-]/gi, '_');
         const ref = doc(collection(db, 'contracts'), key);
