@@ -16,6 +16,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [calendarEvent, setCalendarEvent] = useState<any>(null);
+  const { flags } = useFeatureFlags();
 
   const calculatePayments = () => {
     const servicesTotal = (bookingData.cartItems || []).reduce((sum: number, item: any) => {
