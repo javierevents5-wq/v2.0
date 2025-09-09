@@ -151,6 +151,133 @@ const ContractsManagement = () => {
     await fetchContracts();
   };
 
+  const hasVideo = (c: ContractItem) => {
+    const items = (c.services || []).map((s: any) => (String(s.name || s.id || '').toLowerCase()));
+    return items.some(n => n.includes('video') || n.includes('vídeo') || n.includes('film'));
+  };
+  const hasPhoto = (c: ContractItem) => {
+    const items = (c.services || []).map((s: any) => (String(s.name || s.id || '').toLowerCase()));
+    return items.some(n => n.includes('foto') || n.includes('photo') || n.includes('ensaio')) || items.length > 0;
+  };
+
+  const relevantSteps = (c: ContractItem) => {
+    const steps: (keyof PipelineStatus)[] = [];
+    if (hasPhoto(c)) steps.push('backup', 'editingPhotos', 'photosDelivered');
+    if (hasVideo(c)) steps.push('editingVideo', 'videoDelivered');
+    return steps;
+  };
+
+  const progressFor = (c: ContractItem) => {
+    const steps = relevantSteps(c);
+    if (steps.length === 0) return 0;
+    const p = c.pipeline || {};
+    const done = steps.reduce((sum, k) => sum + (p[k] ? 1 : 0), 0);
+    return Math.round((done / steps.length) * 100);
+  };
+
+  const togglePipelineStep = async (c: ContractItem, key: keyof PipelineStatus) => {
+    const current = Boolean(c.pipeline?.[key]);
+    const payload: any = { [`pipeline.${key}`]: !current };
+    await updateDoc(doc(db, 'contracts', c.id), payload);
+    await fetchContracts();
+  };
+
+  // ---- Import from Google Sheets (CSV) ----
+  const parseGoogleSheetUrl = (url: string) => {
+    try {
+      const u = new URL(url);
+      const idMatch = u.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const id = idMatch ? idMatch[1] : '';
+      const gid = u.searchParams.get('gid') || '';
+      if (!id) return null;
+      const csv = `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? `&gid=${gid}` : ''}`;
+      return { id, gid, csv };
+    } catch (_) { return null; }
+  };
+
+  const csvToRows = (text: string) => {
+    const rows: string[][] = [];
+    let i = 0, cur = '', row: string[] = [], inQuotes = false;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (inQuotes && text[i+1] === '"') { cur += '"'; i += 2; continue; }
+        inQuotes = !inQuotes; i++; continue;
+      }
+      if (!inQuotes && (ch === ',' || ch === '\n' || ch === '\r')) {
+        row.push(cur); cur = '';
+        if (ch === '\n') { rows.push(row); row = []; }
+        if (ch === '\r' && text[i+1] === '\n') { i++; }
+        i++; continue;
+      }
+      cur += ch; i++;
+    }
+    row.push(cur); rows.push(row);
+    return rows.filter(r => r.length && r.some(c => c.trim().length));
+  };
+
+  const mapRowToContract = (headers: string[], row: string): Partial<ContractItem> | null => {
+    const cols = csvToRows(row + '\n')[0];
+    if (!cols) return null;
+    const idx = (name: string) => headers.findIndex(h => h.toLowerCase().includes(name));
+    const get = (key: string) => { const i = idx(key); return i >= 0 ? cols[i] : ''; };
+    const name = get('nome') || get('name') || get('cliente') || get('client');
+    const email = get('email');
+    const date = get('data') || get('fecha') || get('date');
+    const total = get('total');
+    const travel = get('desloc') || get('viagem') || get('travel');
+    const evtType = get('tipo') || get('paquete') || get('package') || get('evento') || get('event');
+    const message = get('mensagem') || get('mensaje') || get('message') || '';
+    const result: Partial<ContractItem> = {
+      clientName: String(name || '').trim(),
+      clientEmail: String(email || '').trim().toLowerCase(),
+      eventDate: String(date || '').trim(),
+      totalAmount: Number(String(total || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0,
+      travelFee: Number(String(travel || '').replace(/[^0-9.,-]/g, '').replace(',', '.')) || 0,
+      eventType: String(evtType || '').trim(),
+      message,
+      createdAt: new Date().toISOString(),
+      eventCompleted: false,
+    };
+    return result;
+  };
+
+  const importFromSheet = async () => {
+    if (!importUrl.trim()) return;
+    const parsed = parseGoogleSheetUrl(importUrl.trim());
+    const url = parsed?.csv || importUrl.trim();
+    setImporting(true);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      const text = await res.text();
+      const rows = csvToRows(text);
+      if (rows.length < 2) { alert('Planilha vazia'); return; }
+      const headers = rows[0].map(h => h.trim());
+
+      const batch = writeBatch(db);
+      let imported = 0;
+      for (let r = 1; r < rows.length; r++) {
+        const cols = rows[r];
+        const rowLine = cols.join(',');
+        const mapped = mapRowToContract(headers, rowLine);
+        if (!mapped || !mapped.clientEmail) continue;
+        const key = `${mapped.clientEmail}__${mapped.eventDate || ''}`.replace(/[^a-z0-9_@.-]/gi, '_');
+        const ref = doc(collection(db, 'contracts'), key);
+        batch.set(ref, { ...mapped }, { merge: true });
+        imported++;
+      }
+      await batch.commit();
+      alert(`Importados: ${imported}`);
+      setImportOpen(false); setImportUrl('');
+      await fetchContracts();
+    } catch (e) {
+      console.error('Falha ao importar', e);
+      alert('Falha ao importar. Verifique o link CSV público da planilha.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const isPast = (c: ContractItem) => {
     if (!c.eventDate) return false;
     const d = new Date(c.eventDate);
