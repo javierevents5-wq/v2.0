@@ -13,6 +13,25 @@ const HomePage = () => {
   const { t } = useTranslation();
   const { flags } = useFeatureFlags();
   const { user } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    const state: any = location.state;
+    const targetId = state?.scrollTo;
+    if (targetId) {
+      // allow hero/header to render first
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const header = document.querySelector('header');
+        const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
+        const rect = el.getBoundingClientRect();
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        const target = rect.top + scrollTop - headerHeight + 48;
+        window.scrollTo({ top: target, behavior: 'smooth' });
+      }, 50);
+    }
+  }, [location]);
 
   const isAdmin = !!user && user.email === 'javierevents2@gmail.com';
 
