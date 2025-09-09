@@ -303,6 +303,18 @@ const ContractsManagement = () => {
         </div>
       </div>
 
+      {importOpen && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <div className="text-sm mb-2">Pega el enlace de tu Google Sheets (publicado) o el enlace CSV directo.</div>
+          <input value={importUrl} onChange={e => setImportUrl(e.target.value)} placeholder="URL de Google Sheets o CSV público" className="w-full px-3 py-2 border rounded-none" />
+          <div className="mt-3 flex gap-2">
+            <button disabled={importing} onClick={importFromSheet} className="border-2 border-black bg-black text-white px-3 py-2 rounded-none hover:opacity-90 disabled:opacity-50">{importing ? 'Importando…' : 'Importar'}</button>
+            <button disabled={importing} onClick={() => { setImportOpen(false); setImportUrl(''); }} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Cancelar</button>
+          </div>
+          <div className="text-xs text-gray-600 mt-2">Sugerencia: en Google Sheets usa Archivo → Compartir → Publicar en la web, o pega el enlace normal de hoja y lo convertiré a CSV automáticamente.</div>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="grid grid-cols-12 p-3 text-xs font-medium border-b">
           <div className="col-span-1" />
