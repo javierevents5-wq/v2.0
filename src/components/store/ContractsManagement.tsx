@@ -293,7 +293,13 @@ const ContractsManagement = () => {
       <div className="flex items-center justify-between">
         <h2 className="section-title">Gestión de Contratos</h2>
         <div className="flex items-center gap-2">
+          <select value={filter} onChange={e => setFilter(e.target.value as any)} className="px-3 py-2 border rounded-none text-sm">
+            <option value="all">Todos</option>
+            <option value="pending">Pendientes</option>
+            <option value="completed">Completados</option>
+          </select>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por cliente/email" className="px-3 py-2 border rounded-none" />
+          <button onClick={() => setImportOpen(true)} className="border-2 border-black text-black px-3 py-2 rounded-none hover:bg-black hover:text-white">Importar Google Sheets</button>
         </div>
       </div>
 
