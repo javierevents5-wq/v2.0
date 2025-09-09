@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Calendar, CreditCard, Clock, CheckCircle, AlertCircle } from 'lucide-react';
 import { googleCalendar } from '../../utils/googleCalendar';
 import { mercadoPago } from '../../utils/mercadoPago';
+import { useFeatureFlags } from '../../contexts/FeatureFlagsContext';
 
 interface PaymentModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [calendarEvent, setCalendarEvent] = useState<any>(null);
+  const { flags } = useFeatureFlags();
 
   const calculatePayments = () => {
     const servicesTotal = (bookingData.cartItems || []).reduce((sum: number, item: any) => {
@@ -50,24 +52,18 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
       setLoading(true);
       setError(null);
 
-      if (bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') {
-        // Use Mercado Pago for PIX and Credit Card
-        const { init_point } = await mercadoPago.createPreference(bookingData);
-        
-        // Open Mercado Pago checkout in new window
+      const mpEnabled = flags?.payments?.mercadoPago !== false;
+      if ((bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') && mpEnabled) {
+        const tokenOverride = flags?.payments?.accessToken;
+        const { init_point } = await mercadoPago.createPreference(bookingData, tokenOverride);
         const paymentWindow = window.open(init_point, '_blank', 'width=800,height=600');
-        
-        // Monitor payment window
         const checkClosed = setInterval(() => {
           if (paymentWindow?.closed) {
             clearInterval(checkClosed);
-            // Assume payment was completed (in production, you'd verify via webhook)
             setStep('calendar');
           }
         }, 1000);
-
       } else {
-        // Cash payment - skip to calendar
         setStep('calendar');
       }
     } catch (error: any) {
@@ -160,6 +156,9 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
                   {bookingData.paymentMethod === 'credit' && 'Cartão de Crédito - Parcelamento disponível'}
                   {bookingData.paymentMethod === 'cash' && 'Dinheiro - 5% de desconto aplicado'}
                 </p>
+                {((bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') && flags?.payments?.mercadoPago === false) && (
+                  <p className="text-xs text-blue-700 mt-2">Pagamentos online desativados no admin. Prosseguiremos direto para a reserva.</p>
+                )}
               </div>
 
               <button

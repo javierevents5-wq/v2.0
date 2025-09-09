@@ -31,7 +31,7 @@ import {
 
 const AdminPage = () => {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'calendar' | 'visibility'>('dashboard');
-  const { flags, setPageEnabled } = useFeatureFlags();
+  const { flags, setPageEnabled, setPaymentEnabled } = useFeatureFlags();
   const [dateRange, setDateRange] = useState('month');
   const [financialData, setFinancialData] = useState({
     totalIncome: 0,
@@ -233,6 +233,17 @@ const AdminPage = () => {
                   <span className="capitalize">{key.replace(/([A-Z])/g, ' $1').replace(/\s+/g, ' ').trim()}</span>
                 </label>
               ))}
+            </div>
+            <div className="mt-6 border-t pt-4">
+              <h3 className="font-semibold mb-2">Pagos</h3>
+              <label className="flex items-center gap-3 border rounded-lg p-3 inline-flex">
+                <input
+                  type="checkbox"
+                  checked={Boolean(flags.payments?.mercadoPago)}
+                  onChange={(e) => setPaymentEnabled('mercadoPago', e.target.checked)}
+                />
+                <span>Mercado Pago habilitado</span>
+              </label>
             </div>
             <p className="text-xs text-gray-500 mt-4">Los cambios se guardan automáticamente. Se sincronizan en Firestore (config/featureFlags) con respaldo local.</p>
           </div>

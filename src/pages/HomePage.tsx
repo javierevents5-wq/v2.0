@@ -6,11 +6,32 @@ import Button from '../components/ui/Button';
 import { useTranslation } from 'react-i18next';
 import { useFeatureFlags } from '../contexts/FeatureFlagsContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 
 const HomePage = () => {
   const { t } = useTranslation();
   const { flags } = useFeatureFlags();
   const { user } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    const state: any = location.state;
+    const targetId = state?.scrollTo;
+    if (targetId) {
+      // allow hero/header to render first
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (!el) return;
+        const header = document.querySelector('header');
+        const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
+        const rect = el.getBoundingClientRect();
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+        const target = rect.top + scrollTop - headerHeight + 48;
+        window.scrollTo({ top: target, behavior: 'smooth' });
+      }, 50);
+    }
+  }, [location]);
 
   const isAdmin = !!user && user.email === 'javierevents2@gmail.com';
 
@@ -110,7 +131,7 @@ const HomePage = () => {
 
       {isAdmin && (
         <div className="fixed bottom-6 right-6 z-50">
-          <Button to="/admin" variant="secondary" className="px-4 py-2">
+          <Button to="/admin-store" variant="secondary" className="px-4 py-2">
             {t('admin.title')}
           </Button>
         </div>

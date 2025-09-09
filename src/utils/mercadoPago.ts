@@ -33,7 +33,7 @@ export class MercadoPagoService {
       : 'http://localhost:5173';
   }
 
-  async createPreference(bookingData: any): Promise<{ id: string; init_point: string }> {
+  async createPreference(bookingData: any, tokenOverride?: string): Promise<{ id: string; init_point: string }> {
     try {
       // Calculate total amount
       const servicesTotal = (bookingData.cartItems || []).reduce((sum: number, item: any) => {
@@ -104,23 +104,25 @@ export class MercadoPagoService {
         notification_url: `${this.baseUrl}/api/mercadopago/webhook`
       };
 
-      const response = await fetch('/api/mercadopago/create-preference', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          preference,
-          bookingData
-        }),
-      });
+      const payload = JSON.stringify({ preference, bookingData, accessToken: tokenOverride });
+      const tryFetch = async (url: string) => {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+        const text = await res.text();
+        let data: any = {};
+        try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+        return { ok: res.ok, status: res.status, data } as const;
+      };
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Erro ao criar preferência de pagamento');
+      let result = await tryFetch('/api/mercadopago/create-preference');
+      if (!result.ok) {
+        // fallback to direct Netlify functions path
+        result = await tryFetch('/.netlify/functions/mercadopago-create-preference');
       }
 
-      return await response.json();
+      if (!result.ok) {
+        throw new Error(result.data?.error || result.data?.message || `Erro ao criar preferência (HTTP ${result.status})`);
+      }
+      return result.data;
     } catch (error) {
       console.error('Erro no Mercado Pago:', error);
       throw error;

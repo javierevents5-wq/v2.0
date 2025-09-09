@@ -61,10 +61,18 @@ const Header = () => {
     if (!adminModalKey) { setAdminModalError('Insira a senha'); return; }
     if (adminModalKey === '1234') {
       try {
-        // Sign in anonymously so storage rules that require auth will allow uploads
-        await signInAnonymously(auth);
-      } catch (e) {
-        console.error('Anonymous sign-in failed', e);
+        if (navigator.onLine) {
+          await signInAnonymously(auth);
+        } else {
+          console.warn('Offline: skipping Firebase anonymous sign-in; continuing admin mode without uploads.');
+        }
+      } catch (e: any) {
+        const code = e?.code || e?.message || '';
+        if (String(code).includes('network-request-failed')) {
+          console.warn('Firebase Auth network error; continuing admin mode. Some features (uploads) may be limited.');
+        } else {
+          console.error('Anonymous sign-in failed', e);
+        }
       }
       notifyAdminChange(true);
       setShowAdminModal(false);
@@ -112,13 +120,17 @@ const Header = () => {
   const { flags } = useFeatureFlags();
   const navLinks = useMemo(() => {
     const scrollToServices = () => {
+      if (location.pathname !== '/') {
+        navigate('/', { state: { scrollTo: 'nossos-servicos' } });
+        return;
+      }
       const el = document.getElementById('nossos-servicos');
       if (!el) return;
       const header = document.querySelector('header');
       const headerHeight = header ? (header as HTMLElement).offsetHeight : 0;
       const rect = el.getBoundingClientRect();
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const target = rect.top + scrollTop - headerHeight - 16; // small spacing
+      const target = rect.top + scrollTop - headerHeight + 48;
       window.scrollTo({ top: target, behavior: 'smooth' });
     };
 
