@@ -52,24 +52,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ isOpen, onClose, bookingDat
       setLoading(true);
       setError(null);
 
-      if (bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') {
-        // Use Mercado Pago for PIX and Credit Card
+      const mpEnabled = flags?.payments?.mercadoPago !== false;
+      if ((bookingData.paymentMethod === 'pix' || bookingData.paymentMethod === 'credit') && mpEnabled) {
         const { init_point } = await mercadoPago.createPreference(bookingData);
-        
-        // Open Mercado Pago checkout in new window
         const paymentWindow = window.open(init_point, '_blank', 'width=800,height=600');
-        
-        // Monitor payment window
         const checkClosed = setInterval(() => {
           if (paymentWindow?.closed) {
             clearInterval(checkClosed);
-            // Assume payment was completed (in production, you'd verify via webhook)
             setStep('calendar');
           }
         }, 1000);
-
       } else {
-        // Cash payment - skip to calendar
         setStep('calendar');
       }
     } catch (error: any) {
